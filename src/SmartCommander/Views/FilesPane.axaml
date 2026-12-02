@@ -164,9 +164,10 @@
 					</DataGridTemplateColumn.CellTemplate>
 				</DataGridTemplateColumn>
 
+				<!-- Explicit: the Name setter renames on disk, so push only when the edit is committed, not per keystroke -->
 				<DataGridTextColumn Width="2*"
                                     Header="{x:Static assets:Resources.Name}"
-                                    Binding="{Binding Name}" />
+                                    Binding="{Binding Name, UpdateSourceTrigger=Explicit}" />
 				<DataGridTextColumn Width="*"
                                     Header="{x:Static assets:Resources.Extension}"
                                     Binding="{Binding Extension}" />
