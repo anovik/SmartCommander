@@ -11,6 +11,7 @@
              d:DesignWidth="800"
              d:DesignHeight="450"
              xmlns:assets="using:SmartCommander.Assets"
+             xmlns:local="using:SmartCommander.Views"
              x:Class="SmartCommander.Views.FilesPane">
 
 	<UserControl.Resources>
@@ -164,13 +165,13 @@
 					</DataGridTemplateColumn.CellTemplate>
 				</DataGridTemplateColumn>
 
-				<!-- Explicit: the Name setter renames on disk, so push only when the edit is committed, not per keystroke -->
-				<DataGridTextColumn Width="2*"
-                                    Header="{x:Static assets:Resources.Name}"
-                                    Binding="{Binding Name, UpdateSourceTrigger=Explicit}" />
+				<!-- Explicit: the EditName setter renames on disk, so push only when the edit is committed, not per keystroke -->
+				<local:FileNameColumn Width="2*"
+                                      Header="{x:Static assets:Resources.Name}"
+                                      Binding="{Binding EditName, UpdateSourceTrigger=Explicit}" />
 				<DataGridTextColumn Width="*"
                                     Header="{x:Static assets:Resources.Extension}"
-                                    Binding="{Binding Extension}" />
+                                    Binding="{Binding DisplayExtension}" />
 				<DataGridTextColumn Width="*"
                                     Header="{x:Static assets:Resources.Size}"
                                     Binding="{Binding Size}" />
