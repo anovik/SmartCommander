@@ -76,35 +76,62 @@ namespace SmartCommander.ViewModels
             }
         }
         public string FullName { get; set; } = "";
-        public string Name 
-        { 
+        public string Name => _name;
+
+        // The in-place rename edits the full name, so the extension can be changed too.
+        public string EditName
+        {
             get
             {
-                return _name;
+                return CombineNameAndExtension(_name, Extension);
             }
             set
             {
-                if (string.IsNullOrEmpty(value) || value == _name)
+                // A path separator would move the item to another folder instead of renaming it.
+                if (string.IsNullOrEmpty(value) || value == EditName ||
+                    value.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
                 {
                     return;
                 }
 
                 var oldName = _name;
+                var oldExtension = Extension;
                 var oldFullName = _diskFullName;
-                var destName = IsFolder ? value : (value + (!string.IsNullOrEmpty(Extension) ? "." + Extension : ""));
-                var destination = RemotePath.CombineChild(Path.GetDirectoryName(oldFullName) ?? "", destName);
+                var destination = RemotePath.CombineChild(Path.GetDirectoryName(oldFullName) ?? "", value);
 
                 // Optimistic update so the DataGrid reflects the new name immediately
-                _name = value;
-                FullName = destination;
-                this.RaisePropertyChanged(nameof(Name));
-                this.RaisePropertyChanged(nameof(FullName));
+                if (IsFolder)
+                {
+                    SetNameAndExtension(value, "", destination);
+                }
+                else
+                {
+                    var (name, extension) = ParseNameAndExtension(value);
+                    SetNameAndExtension(name, extension, destination);
+                }
 
-                _ = RenameOnDiskAsync(oldName, oldFullName, destination);
+                _ = RenameOnDiskAsync(oldName, oldExtension, oldFullName, destination);
             }
         }
 
-        private async Task RenameOnDiskAsync(string oldName, string oldFullName, string destination)
+        private void SetNameAndExtension(string name, string extension, string fullName)
+        {
+            _name = name;
+            Extension = extension;
+            FullName = fullName;
+            if (!IsFolder)
+            {
+                ImageSource = SelectIconSource(extension);
+            }
+            this.RaisePropertyChanged(nameof(Name));
+            this.RaisePropertyChanged(nameof(EditName));
+            this.RaisePropertyChanged(nameof(Extension));
+            this.RaisePropertyChanged(nameof(DisplayExtension));
+            this.RaisePropertyChanged(nameof(FullName));
+            this.RaisePropertyChanged(nameof(ImageSource));
+        }
+
+        private async Task RenameOnDiskAsync(string oldName, string oldExtension, string oldFullName, string destination)
         {
             try
             {
@@ -115,15 +142,27 @@ namespace SmartCommander.ViewModels
             {
                 Log.Error(ex, "Rename failed: {FullName}", oldFullName);
                 _diskFullName = oldFullName;
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    _name = oldName;
-                    FullName = oldFullName;
-                    this.RaisePropertyChanged(nameof(Name));
-                    this.RaisePropertyChanged(nameof(FullName));
-                });
+                await Dispatcher.UIThread.InvokeAsync(() => SetNameAndExtension(oldName, oldExtension, oldFullName));
             }
         }
+
+        // Set by the View while the Name cell is being edited: the edit box already shows the
+        // extension, so the Extension column is blanked to avoid showing it twice.
+        public bool IsEditingName
+        {
+            get
+            {
+                return _isEditingName;
+            }
+            set
+            {
+                this.RaiseAndSetIfChanged(ref _isEditingName, value);
+                this.RaisePropertyChanged(nameof(DisplayExtension));
+            }
+        }
+        private bool _isEditingName;
+
+        public string DisplayExtension => _isEditingName ? "" : Extension;
 
         public string Extension { get; set; } = "";
         public string Size { get; set; } = "";
@@ -171,6 +210,12 @@ namespace SmartCommander.ViewModels
                 return (Path.GetFileName(fullName), "");
             }
             return (Path.GetFileNameWithoutExtension(fullName), Path.GetExtension(fullName).TrimStart('.'));
+        }
+
+        // Inverse of ParseNameAndExtension, for the edit box.
+        internal static string CombineNameAndExtension(string name, string extension)
+        {
+            return string.IsNullOrEmpty(extension) ? name : name + "." + extension;
         }
 
         // Extracted for unit testing — pure extension-to-icon mapping.

@@ -40,6 +40,19 @@ namespace SmartCommander.Tests
             Assert.Equal("", ext);
         }
 
+        // CombineNameAndExtension
+
+        [Theory]
+        [InlineData("document.txt")]
+        [InlineData(".gitignore")]
+        [InlineData("archive.tar.gz")]
+        [InlineData("grep")]
+        public void CombineNameAndExtension_RoundTripsParse(string fileName)
+        {
+            var (name, ext) = FileViewModel.ParseNameAndExtension(fileName);
+            Assert.Equal(fileName, FileViewModel.CombineNameAndExtension(name, ext));
+        }
+
         // SelectIconSource
 
         [Fact]

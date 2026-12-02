@@ -111,7 +111,7 @@ namespace SmartCommander.Views
 
         }
 
-        // The Name binding is Explicit (its setter renames on disk), and the DataGrid doesn't push an
+        // The Name column's binding is Explicit (its setter renames on disk), and the DataGrid doesn't push an
         // Explicit binding on commit, so push it here; a cancelled edit is simply never pushed.
         private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
         {
@@ -148,12 +148,20 @@ namespace SmartCommander.Views
                 {
                     isEditingCell = true;
                     editingElement = args.EditingElement;
+                    if (args.Row.DataContext is FileViewModel item)
+                    {
+                        item.IsEditingName = true;
+                    }
                 };
                 PaneDataGrid.CellEditEnding += OnCellEditEnding;
                 PaneDataGrid.CellEditEnded += (s, args) =>
                 {
                     isEditingCell = false;
                     editingElement = null;
+                    if (args.Row.DataContext is FileViewModel item)
+                    {
+                        item.IsEditingName = false;
+                    }
                 };
                 // On the window, so a press in the other pane counts too; tunnel + handledEventsToo
                 // because empty areas don't take focus, so the edit would otherwise never end.
