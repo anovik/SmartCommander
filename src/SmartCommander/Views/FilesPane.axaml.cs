@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
@@ -25,6 +26,7 @@ namespace SmartCommander.Views
         private IFocusManager? focusManager { get; set; }
         private DataGrid? paneDataGrid;
         private bool isEditingCell;
+        private Control? editingElement;
         static private Key[] gridhotkeys = [Key.Enter, Key.Back, Key.Tab];
 
         // Lets MainWindow focus the other pane's grid; the DataGrid otherwise consumes Tab internally for cell navigation.
@@ -109,6 +111,30 @@ namespace SmartCommander.Views
 
         }
 
+        // The Name binding is Explicit (its setter renames on disk), and the DataGrid doesn't push an
+        // Explicit binding on commit, so push it here; a cancelled edit is simply never pushed.
+        private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+        {
+            if (e.EditAction == DataGridEditAction.Commit && e.EditingElement is TextBox textBox)
+            {
+                BindingOperations.GetBindingExpressionBase(textBox, TextBox.TextProperty)?.UpdateSource();
+            }
+        }
+
+        // A press anywhere outside the edit box applies an in-place rename, like Enter.
+        private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (!isEditingCell || paneDataGrid == null || editingElement == null)
+            {
+                return;
+            }
+            if (e.Source is Visual source && (source == editingElement || editingElement.IsVisualAncestorOf(source)))
+            {
+                return;
+            }
+            paneDataGrid.CommitEdit();
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             var PaneDataGrid = this.Get<DataGrid>("PaneDataGrid");
@@ -118,8 +144,20 @@ namespace SmartCommander.Views
                 focusManager = TopLevel.GetTopLevel((Visual)PaneDataGrid)?.FocusManager;
                 PaneDataGrid.AddHandler(KeyDownEvent, dataGrid_PreviewKeyDown, RoutingStrategies.Tunnel);
                 // PreparingCellForEdit (not BeginningEdit) only fires once editing actually starts, so it can't race the ViewModel's cancellation.
-                PaneDataGrid.PreparingCellForEdit += (s, args) => isEditingCell = true;
-                PaneDataGrid.CellEditEnded += (s, args) => isEditingCell = false;
+                PaneDataGrid.PreparingCellForEdit += (s, args) =>
+                {
+                    isEditingCell = true;
+                    editingElement = args.EditingElement;
+                };
+                PaneDataGrid.CellEditEnding += OnCellEditEnding;
+                PaneDataGrid.CellEditEnded += (s, args) =>
+                {
+                    isEditingCell = false;
+                    editingElement = null;
+                };
+                // On the window, so a press in the other pane counts too; tunnel + handledEventsToo
+                // because empty areas don't take focus, so the edit would otherwise never end.
+                TopLevel.GetTopLevel(this)?.AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
                 PaneDataGrid.ScrollIntoView(PaneDataGrid.SelectedItem, null);
                 PaneDataGrid.Focus();
 
