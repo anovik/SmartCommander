@@ -8,6 +8,7 @@ using Serilog;
 using SmartCommander.Models;
 using SmartCommander.ViewModels;
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Threading.Tasks;
 
@@ -25,6 +26,7 @@ namespace SmartCommander.Views
         private bool _closeConfirmedAndCancelling;
         private bool _endingFtpEditsBeforeClose;
         private bool _openedEventsWired;
+        private readonly List<ViewerWindow> _viewers = [];
         public MainWindow()
         {
             Opened += OnOpened;
@@ -39,12 +41,8 @@ namespace SmartCommander.Views
             this.WhenActivated(d => d(ViewModel!.ShowOptionsDialog.RegisterHandler(
                 interaction => DoShowDialogAsync<OptionsViewModel, OptionsWindow>(interaction)
             )));
-            this.WhenActivated(d => d(ViewModel!.LeftFileViewModel.ShowViewerDialog.RegisterHandler(
-                interaction => DoShowDialogAsync<ViewerViewModel, ViewerWindow>(interaction)
-            )));
-            this.WhenActivated(d => d(ViewModel!.RightFileViewModel.ShowViewerDialog.RegisterHandler(
-                interaction => DoShowDialogAsync<ViewerViewModel, ViewerWindow>(interaction)
-            )));
+            this.WhenActivated(d => d(ViewModel!.LeftFileViewModel.ShowViewerDialog.RegisterHandler(ShowViewer)));
+            this.WhenActivated(d => d(ViewModel!.RightFileViewModel.ShowViewerDialog.RegisterHandler(ShowViewer)));
             this.WhenActivated(d => d(ViewModel!.ShowSearchDialog.RegisterHandler(
                 interaction => DoShowDialogAsync<FileSearchViewModel, FileSearchWindow>(interaction)
             )));
@@ -158,6 +156,24 @@ namespace SmartCommander.Views
 
             var result = await dialog.ShowDialog<T1>(this);
             interaction.SetOutput(result);
+        }
+
+        // Viewers are independent, unowned windows (like Total Commander's Lister): they can go
+        // behind the main window. The interaction completes as soon as the viewer is open; the
+        // caller awaits ViewerViewModel.Closed for the close.
+        private void ShowViewer(IInteractionContext<ViewerViewModel, ViewerViewModel?> interaction)
+        {
+            // Opened at the main window's position so it maximizes on the same screen.
+            var viewer = new ViewerWindow
+            {
+                DataContext = interaction.Input,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Position = Position,
+            };
+            _viewers.Add(viewer);
+            viewer.Closed += (s, e) => _viewers.Remove(viewer);
+            viewer.Show();
+            interaction.SetOutput(interaction.Input);
         }
 
         private void OnOpened(object? sender, EventArgs e)
@@ -303,6 +319,11 @@ namespace SmartCommander.Views
             // Also covers programmatic closes (tray Exit), which skip HandleClosingAsync's
             // checks; a still-running timer would otherwise fire against the closed window.
             CloseOperationsWindow();
+            // Unowned viewers would otherwise keep the app running after the main window closed.
+            foreach (var viewer in _viewers.ToArray())
+            {
+                viewer.Close();
+            }
             if (DataContext is MainWindowViewModel vm)
             {
                 foreach (var folder in vm.EndFtpEditSessionsOnExit())

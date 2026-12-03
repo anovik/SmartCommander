@@ -597,4 +597,40 @@
   <data name="Close" xml:space="preserve">
     <value>Затвори</value>
   </data>
+  <data name="ViewerWrapText" xml:space="preserve">
+    <value>Преламање текста</value>
+  </data>
+  <data name="ViewerFitToWindow" xml:space="preserve">
+    <value>Уклопи слику у прозор</value>
+  </data>
+  <data name="ViewerFitLargerOnly" xml:space="preserve">
+    <value>Уклопи само веће слике</value>
+  </data>
+  <data name="ViewerCenter" xml:space="preserve">
+    <value>Центрирај слику</value>
+  </data>
+  <data name="PluginAdd" xml:space="preserve">
+    <value>Додај</value>
+  </data>
+  <data name="PluginRemove" xml:space="preserve">
+    <value>Уклони</value>
+  </data>
+  <data name="PluginMoveUp" xml:space="preserve">
+    <value>Горе</value>
+  </data>
+  <data name="PluginMoveDown" xml:space="preserve">
+    <value>Доле</value>
+  </data>
+  <data name="PluginsOnly64Bit" xml:space="preserve">
+    <value>* Подржане су само 64-битне допуне. Датотеку приказује прва допуна са листе која је прихвати.</value>
+  </data>
+  <data name="ListerPluginsTab" xml:space="preserve">
+    <value>Прегледач (WLX)</value>
+  </data>
+  <data name="ChoosePlugin" xml:space="preserve">
+    <value>Изаберите допуну</value>
+  </data>
+  <data name="ListerPluginsFilter" xml:space="preserve">
+    <value>Допуне прегледача (64-битне)</value>
+  </data>
 </root>

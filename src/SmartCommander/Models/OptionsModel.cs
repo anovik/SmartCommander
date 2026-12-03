@@ -81,5 +81,12 @@ namespace SmartCommander.Models
         public string Language { get; set; } = "en-US";
 
         public List<string> ListerPlugins { get; set; }= [];
+
+        // Viewer display options (Options menu in the viewer), passed to lister plugins as
+        // ShowFlags; wrap also applies to the built-in text view.
+        public bool ListerWrapText { get; set; } = true;
+        public bool ListerFitToWindow { get; set; }
+        public bool ListerFitLargerOnly { get; set; }
+        public bool ListerCenter { get; set; }
     }
 }

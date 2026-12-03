@@ -241,6 +241,15 @@ namespace SmartCommander.Assets {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Choose plugin.
+        /// </summary>
+        public static string ChoosePlugin {
+            get {
+                return ResourceManager.GetString("ChoosePlugin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Copy {0} to:.
         /// </summary>
         public static string CopyTo {
@@ -529,6 +538,24 @@ namespace SmartCommander.Assets {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Lister plugins (64-bit).
+        /// </summary>
+        public static string ListerPluginsFilter {
+            get {
+                return ResourceManager.GetString("ListerPluginsFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lister (WLX).
+        /// </summary>
+        public static string ListerPluginsTab {
+            get {
+                return ResourceManager.GetString("ListerPluginsTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Configuration.
         /// </summary>
         public static string MenuConfiguration {
@@ -736,11 +763,56 @@ namespace SmartCommander.Assets {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Add.
+        /// </summary>
+        public static string PluginAdd {
+            get {
+                return ResourceManager.GetString("PluginAdd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Down.
+        /// </summary>
+        public static string PluginMoveDown {
+            get {
+                return ResourceManager.GetString("PluginMoveDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Up.
+        /// </summary>
+        public static string PluginMoveUp {
+            get {
+                return ResourceManager.GetString("PluginMoveUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove.
+        /// </summary>
+        public static string PluginRemove {
+            get {
+                return ResourceManager.GetString("PluginRemove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Plugins.
         /// </summary>
         public static string Plugins {
             get {
                 return ResourceManager.GetString("Plugins", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to * Only 64-bit plugins are supported. The first plugin in the list that accepts a file shows it..
+        /// </summary>
+        public static string PluginsOnly64Bit {
+            get {
+                return ResourceManager.GetString("PluginsOnly64Bit", resourceCulture);
             }
         }
         
@@ -876,6 +948,42 @@ namespace SmartCommander.Assets {
         public static string View {
             get {
                 return ResourceManager.GetString("View", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Center image.
+        /// </summary>
+        public static string ViewerCenter {
+            get {
+                return ResourceManager.GetString("ViewerCenter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fit larger images only.
+        /// </summary>
+        public static string ViewerFitLargerOnly {
+            get {
+                return ResourceManager.GetString("ViewerFitLargerOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fit image to window.
+        /// </summary>
+        public static string ViewerFitToWindow {
+            get {
+                return ResourceManager.GetString("ViewerFitToWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wrap text.
+        /// </summary>
+        public static string ViewerWrapText {
+            get {
+                return ResourceManager.GetString("ViewerWrapText", resourceCulture);
             }
         }
         

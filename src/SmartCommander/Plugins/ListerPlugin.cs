@@ -13,8 +13,10 @@ namespace SmartCommander.Plugins;
 [SupportedOSPlatform("windows")]
 internal sealed class ListerPlugin
 {
-    // ListLoad ShowFlags: lcp_wraptext. The only flag passed so far.
-    public const int ShowFlagWrapText = 1;
+    // ListSendCommand commands (lc_*).
+    public const int CommandCopy = 1;
+    public const int CommandNewParams = 2;
+    public const int CommandSelectAll = 3;
 
     // SDK: "PluginInterfaceVersionLow ... the value after the comma, multiplied by 100".
     // 2.12 is the revision Total Commander 10 reports (adds the dark-mode show flags).
@@ -31,6 +33,9 @@ internal sealed class ListerPlugin
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate void ListCloseWindowDelegate(IntPtr listWin);
+
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int ListSendCommandDelegate(IntPtr listWin, int command, int parameter);
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate void ListGetDetectStringDelegate(byte[] detectString, int maxLen);
@@ -55,6 +60,7 @@ internal sealed class ListerPlugin
     private readonly ListLoadDelegate? _listLoad;
     private readonly ListLoadWDelegate? _listLoadW;
     private readonly ListCloseWindowDelegate? _listCloseWindow;
+    private readonly ListSendCommandDelegate? _listSendCommand;
 
     public string DllPath { get; }
     public string Name => Path.GetFileName(DllPath);
@@ -69,6 +75,7 @@ internal sealed class ListerPlugin
         _listLoad = Bind<ListLoadDelegate>(module, "ListLoad");
         _listLoadW = Bind<ListLoadWDelegate>(module, "ListLoadW");
         _listCloseWindow = Bind<ListCloseWindowDelegate>(module, "ListCloseWindow");
+        _listSendCommand = Bind<ListSendCommandDelegate>(module, "ListSendCommand");
 
         var setDefaultParams = Bind<ListSetDefaultParamsDelegate>(module, "ListSetDefaultParams");
         if (setDefaultParams != null)
@@ -121,6 +128,13 @@ internal sealed class ListerPlugin
             return IntPtr.Zero;
         }
         return _listLoad!(parentWin, ansiPath, showFlags);
+    }
+
+    // A plugin without ListSendCommand ignores menu commands; new display options then apply
+    // from its next ListLoad.
+    public void SendCommand(IntPtr listWin, int command, int parameter)
+    {
+        _listSendCommand?.Invoke(listWin, command, parameter);
     }
 
     // SDK: "If your plugin doesn't export ListCloseWindow, Lister will call DestroyWindow".
