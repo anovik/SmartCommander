@@ -34,6 +34,9 @@ internal sealed class ListerPluginHost : NativeControlHost
     // Raised (posted) when every candidate declined the file; the owner removes this host.
     public event EventHandler? Declined;
 
+    // Raised (posted) when Esc is pressed while the plugin window has focus.
+    public event EventHandler? EscapePressed;
+
     public ListerPluginHost(IReadOnlyList<ListerPlugin> candidates, string filePath, int showFlags)
     {
         _candidates = candidates;
@@ -55,7 +58,7 @@ internal sealed class ListerPluginHost : NativeControlHost
                     SetFocus(listWin);
                     Accepted?.Invoke(this, EventArgs.Empty);
                 }, DispatcherPriority.Background);
-                _handle = new ListerWindowHandle(listWin, plugin);
+                _handle = new ListerWindowHandle(listWin, plugin, this);
                 return _handle;
             }
         }
@@ -63,8 +66,14 @@ internal sealed class ListerPluginHost : NativeControlHost
         return base.CreateNativeControlCore(parent);
     }
 
+    // lc_newparams: display options changed while the plugin shows the file.
+    public void SendNewParams(int showFlags)
+    {
+        _handle?.SendCommand(ListerPlugin.CommandNewParams, showFlags);
+    }
+
     // Closes the plugin window now. Avalonia's own teardown is deferred to a background dispatcher
-    // pass, which would run after ShowDialog returned - too late for the FTP view's temp-folder
+    // pass, which would run after the viewer closed - too late for the FTP view's temp-folder
     // delete, and the plugin should get ListCloseWindow while the viewer still exists anyway.
     // The later Avalonia Destroy call is then a no-op.
     public void CloseListerWindow()
@@ -75,11 +84,21 @@ internal sealed class ListerPluginHost : NativeControlHost
     private sealed class ListerWindowHandle : PlatformHandle, INativeControlHostDestroyableControlHandle
     {
         private readonly ListerPlugin _plugin;
+        private readonly PluginKeyHook _keyHook;
         private bool _destroyed;
 
-        public ListerWindowHandle(IntPtr listWin, ListerPlugin plugin) : base(listWin, "HWND")
+        public ListerWindowHandle(IntPtr listWin, ListerPlugin plugin, ListerPluginHost owner) : base(listWin, "HWND")
         {
             _plugin = plugin;
+            _keyHook = new PluginKeyHook(listWin, key => OnPluginKey(owner, key));
+        }
+
+        public void SendCommand(int command, int parameter)
+        {
+            if (!_destroyed)
+            {
+                _plugin.SendCommand(Handle, command, parameter);
+            }
         }
 
         public void Destroy()
@@ -89,7 +108,29 @@ internal sealed class ListerPluginHost : NativeControlHost
                 return;
             }
             _destroyed = true;
+            _keyHook.Dispose();
             _plugin.Close(Handle);
+        }
+
+        // Plugins rarely pass keys on (CodeViewer passes none), so the viewer's own keys are
+        // caught by the hook. Ctrl+A / Ctrl+C still reach the plugin too; a plugin that handles
+        // them itself just does the same thing twice.
+        private bool OnPluginKey(ListerPluginHost owner, PluginKey key)
+        {
+            switch (key)
+            {
+                case PluginKey.Escape:
+                    Dispatcher.UIThread.Post(() => owner.EscapePressed?.Invoke(owner, EventArgs.Empty));
+                    return true;
+                case PluginKey.SelectAll:
+                    Dispatcher.UIThread.Post(() => SendCommand(ListerPlugin.CommandSelectAll, 0));
+                    return false;
+                case PluginKey.Copy:
+                    Dispatcher.UIThread.Post(() => SendCommand(ListerPlugin.CommandCopy, 0));
+                    return false;
+                default:
+                    return false;
+            }
         }
     }
 }

@@ -65,6 +65,8 @@ namespace SmartCommander.ViewModels
             ListerPlugins.AddRange(Model.ListerPlugins);
             AddFileCommand = ReactiveCommand.CreateFromTask<Window>(AddFile);
             RemoveFileCommand = ReactiveCommand.Create<Window>(RemoveFile);
+            MoveUpCommand = ReactiveCommand.Create(() => MovePlugin(-1));
+            MoveDownCommand = ReactiveCommand.Create(() => MovePlugin(1));
         }
 
         public bool IsCurrentDirectoryDisplayed { get; set; }
@@ -88,6 +90,22 @@ namespace SmartCommander.ViewModels
         public ReactiveCommand<Window, Unit> CancelCommand { get; }
         public ReactiveCommand<Window, Unit> AddFileCommand { get; }
         public ReactiveCommand<Window, Unit> RemoveFileCommand { get; }
+        public ReactiveCommand<Unit, Unit> MoveUpCommand { get; }
+        public ReactiveCommand<Unit, Unit> MoveDownCommand { get; }
+
+        // List order is priority: the first plugin that accepts a file shows it.
+        private void MovePlugin(int offset)
+        {
+            int index = ListerPlugins.IndexOf(SelectedPlugin);
+            int target = index + offset;
+            if (index < 0 || target < 0 || target >= ListerPlugins.Count)
+            {
+                return;
+            }
+            string plugin = SelectedPlugin;
+            ListerPlugins.Move(index, target);
+            SelectedPlugin = plugin;
+        }
         private void RemoveFile(Window window)
         {
             if (!string.IsNullOrWhiteSpace(SelectedPlugin))
@@ -96,7 +114,7 @@ namespace SmartCommander.ViewModels
             }
         }
 
-        public static FilePickerFileType ListerPluginsFilter { get; } = new("Lister Plugins (64bit)")
+        public static FilePickerFileType ListerPluginsFilter { get; } = new(Assets.Resources.ListerPluginsFilter)
         {
             Patterns = ["*.wlx64"]
         };
@@ -109,7 +127,7 @@ namespace SmartCommander.ViewModels
             }
             var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Choose plugin",
+                Title = Assets.Resources.ChoosePlugin,
                 AllowMultiple = false,
                 FileTypeFilter = [ListerPluginsFilter]
             });

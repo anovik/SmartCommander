@@ -371,20 +371,23 @@ namespace SmartCommander.ViewModels
                 MessageBox_Show(resultAction, Resources.CantViewFolder, Resources.Alert, ButtonEnum.Ok);
                 return;
             }
-            if (ulong.TryParse(CurrentItem.Size, out var fileSize) && fileSize > 128 * 1024 * 1024)
-            {
-                MessageBox_Show(resultAction, Resources.TooLargeSize, Resources.Alert, ButtonEnum.Ok);
-                return;
-            }
-
             if (IsFtp)
             {
                 await ViewFtpFileAsync(CurrentItem.FullName, resultAction);
                 return;
             }
 
-            var copy = new ViewerViewModel(CurrentItem.FullName);
-            await ShowViewerDialog.Handle(copy);
+            // A lister plugin may show a local file of any size, so with plugins configured the
+            // viewer decides (and says "too large" itself if the file ends up in the text view).
+            bool pluginsMayShow = OperatingSystem.IsWindows() && Plugins.ListerPluginRegistry.HasConfiguredPlugins;
+            if (!pluginsMayShow && ulong.TryParse(CurrentItem.Size, out var fileSize) && fileSize > ViewerTextReader.MaxTextSize)
+            {
+                MessageBox_Show(resultAction, Resources.TooLargeSize, Resources.Alert, ButtonEnum.Ok);
+                return;
+            }
+
+            // Returns once the (non-modal) viewer is open.
+            await ShowViewerDialog.Handle(new ViewerViewModel(CurrentItem.FullName));
             resultAction?.Invoke(ButtonResult.Ok, null);
         }
 
@@ -392,9 +395,10 @@ namespace SmartCommander.ViewModels
         // guard here against a second FTP view starting while one is still downloading.
         private bool _ftpViewBusy;
 
-        // F3 over FTP: the text viewer needs a local file, so download to a private temp
-        // folder, view the copy, and delete the folder when the viewer closes. Too small
-        // an operation to warrant the FileOperationViewModel/ActiveOperations machinery.
+        // F3 over FTP: the viewer needs a local file, so download to a private temp folder,
+        // view the copy, and delete the folder when that viewer closes. Too small an operation
+        // to warrant the FileOperationViewModel/ActiveOperations machinery. The size cap stays
+        // for plugin-shown files too, for the download cost.
         private async Task ViewFtpFileAsync(string ftpPath, Action<ButtonResult, object?>? resultAction)
         {
             if (_ftpViewBusy)
@@ -403,6 +407,7 @@ namespace SmartCommander.ViewModels
                 return;
             }
             _ftpViewBusy = true;
+            bool viewerOpened = false;
             var tempDir = TempViewFiles.NewFolder();
             var tempFile = Path.Combine(tempDir, Path.GetFileName(ftpPath));
             try
@@ -411,7 +416,7 @@ namespace SmartCommander.ViewModels
                 // the server has no SIZE support; then the post-download check on the
                 // real file is the backstop before the viewer loads it into memory.
                 var remoteSize = await _fs.GetFileSizeAsync(ftpPath);
-                if (remoteSize > 128 * 1024 * 1024)
+                if (remoteSize > ViewerTextReader.MaxTextSize)
                 {
                     MessageBox_Show(resultAction, Resources.TooLargeSize, Resources.Alert, ButtonEnum.Ok);
                     return;
@@ -420,14 +425,18 @@ namespace SmartCommander.ViewModels
                 await _fs.CreateDirectoryAsync(tempDir);
                 await _fs.CopyFileAsync(ftpPath, tempFile, false, true, null, 0, 0, CancellationToken.None);
 
-                if (remoteSize < 0 && await _fs.GetFileSizeAsync(tempFile) > 128 * 1024 * 1024)
+                if (remoteSize < 0 && await _fs.GetFileSizeAsync(tempFile) > ViewerTextReader.MaxTextSize)
                 {
                     MessageBox_Show(resultAction, Resources.TooLargeSize, Resources.Alert, ButtonEnum.Ok);
                     return;
                 }
                 var copy = new ViewerViewModel(tempFile);
                 await ShowViewerDialog.Handle(copy);
+                // The viewer is open: F3 is free again while it stays open.
+                viewerOpened = true;
+                _ftpViewBusy = false;
                 resultAction?.Invoke(ButtonResult.Ok, null);
+                await copy.Closed;
             }
             catch (Exception ex)
             {
@@ -436,7 +445,11 @@ namespace SmartCommander.ViewModels
             }
             finally
             {
-                _ftpViewBusy = false;
+                // After the viewer opened, the flag may belong to another view's download.
+                if (!viewerOpened)
+                {
+                    _ftpViewBusy = false;
+                }
                 try
                 {
                     await _fs.DeleteDirectoryAsync(tempDir);

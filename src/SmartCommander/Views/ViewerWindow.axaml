@@ -11,16 +11,32 @@
         xmlns:ia="using:Avalonia.Xaml.Interactions.Core"
         xmlns:AvaloniaEdit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
         xmlns:behaviors="clr-namespace:SmartCommander.Behaviors;assembly=SmartCommander"
+        xmlns:assets="clr-namespace:SmartCommander.Assets"
         x:Class="SmartCommander.ViewerWindow"
         Title="SmartCommander Viewer">
 
-	<Grid x:Name="GridPanel">
-		<AvaloniaEdit:TextEditor x:Name="TextView"
-                                 IsReadOnly="True"
-                                 FontFamily="Cascadia Code,Consolas,Menlo,Monospace">
-			<i:Interaction.Behaviors>
-				<behaviors:DocumentTextBindingBehavior Text="{Binding Text, Mode=TwoWay}" />
-			</i:Interaction.Behaviors>
-		</AvaloniaEdit:TextEditor>
-	</Grid>
+	<DockPanel>
+		<Menu DockPanel.Dock="Top">
+			<MenuItem Header="{x:Static assets:Resources.MenuOptions}">
+				<MenuItem Header="{x:Static assets:Resources.ViewerWrapText}"
+						  ToggleType="CheckBox" IsChecked="{Binding WrapText, Mode=TwoWay}"/>
+				<MenuItem Header="{x:Static assets:Resources.ViewerFitToWindow}"
+						  ToggleType="CheckBox" IsChecked="{Binding FitToWindow, Mode=TwoWay}"/>
+				<MenuItem Header="{x:Static assets:Resources.ViewerFitLargerOnly}"
+						  ToggleType="CheckBox" IsChecked="{Binding FitLargerOnly, Mode=TwoWay}"
+						  IsEnabled="{Binding FitToWindow}"/>
+				<MenuItem Header="{x:Static assets:Resources.ViewerCenter}"
+						  ToggleType="CheckBox" IsChecked="{Binding Center, Mode=TwoWay}"/>
+			</MenuItem>
+		</Menu>
+		<Grid x:Name="GridPanel">
+			<AvaloniaEdit:TextEditor x:Name="TextView"
+									 IsReadOnly="True"
+									 FontFamily="Cascadia Code,Consolas,Menlo,Monospace">
+				<i:Interaction.Behaviors>
+					<behaviors:DocumentTextBindingBehavior Text="{Binding Text, Mode=TwoWay}" />
+				</i:Interaction.Behaviors>
+			</AvaloniaEdit:TextEditor>
+		</Grid>
+	</DockPanel>
 </Window>

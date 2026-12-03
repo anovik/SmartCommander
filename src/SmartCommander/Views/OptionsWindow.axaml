@@ -63,13 +63,15 @@
 			</TabItem>
 			<TabItem Header="{x:Static assets:Resources.Plugins}">
 				<TabControl>
-					<TabItem Header="Lister (WLX)">
+					<TabItem Header="{x:Static assets:Resources.ListerPluginsTab}">
 						<StackPanel Orientation="Vertical">
-							<StackPanel Orientation="Horizontal">
-								<Button Content="Add" Command="{Binding AddFileCommand}"/>
-								<Button Content="Remove" Command="{Binding RemoveFileCommand}"/>
-								<Label Content="* supported only 64bit extensions"/>
+							<StackPanel Orientation="Horizontal" Spacing="4">
+								<Button Content="{x:Static assets:Resources.PluginAdd}" Command="{Binding AddFileCommand}"/>
+								<Button Content="{x:Static assets:Resources.PluginRemove}" Command="{Binding RemoveFileCommand}"/>
+								<Button Content="{x:Static assets:Resources.PluginMoveUp}" Command="{Binding MoveUpCommand}"/>
+								<Button Content="{x:Static assets:Resources.PluginMoveDown}" Command="{Binding MoveDownCommand}"/>
 							</StackPanel>
+							<TextBlock Text="{x:Static assets:Resources.PluginsOnly64Bit}" TextWrapping="Wrap" Margin="0,4"/>
 							<ListBox ItemsSource="{Binding ListerPlugins}"
 									 SelectedItem="{Binding SelectedPlugin, Mode=TwoWay}"/>
 						</StackPanel>
